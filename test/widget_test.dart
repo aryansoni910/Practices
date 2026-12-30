@@ -1,30 +1,52 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:practices/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  const MethodChannel biometricChannel =
+      MethodChannel('com.example.app/biometric');
+
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  tearDown(() {
+    debugDefaultTargetPlatformOverride = null;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(biometricChannel, null);
+  });
+
+  testWidgets('iOS routing & biometric MethodChannel verification',
+      (WidgetTester tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+
+    final List<String> invokedMethods = [];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(biometricChannel, (MethodCall call) async {
+      invokedMethods.add(call.method);
+      if (call.method == 'checkBiometric') return 'available';
+      if (call.method == 'authenticate') return 'success';
+      return null;
+    });
+
     await tester.pumpWidget(const MyApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // 1. Verify iOS routing label appears (not Android/Kotlin)
+    expect(find.text('iOS Native (Swift · AppDelegate.swift)'), findsOneWidget);
+    expect(
+      find.text('Android Native (Kotlin · MainActivity.kt)'),
+      findsNothing,
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    // 2. Tap "Check Biometric" and verify MethodChannel call
+    await tester.tap(find.text('Check Biometric'));
+    await tester.pumpAndSettle();
+    expect(invokedMethods, contains('checkBiometric'));
+    expect(find.text('available'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // 3. Tap "Authenticate" and verify MethodChannel call
+    await tester.tap(find.text('Authenticate'));
+    await tester.pumpAndSettle();
+    expect(invokedMethods, contains('authenticate'));
+    expect(find.text('Authentication Successful'), findsOneWidget);
   });
 }

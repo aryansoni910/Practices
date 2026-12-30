@@ -1,4 +1,4 @@
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:practices/BiometricService.dart';
 
@@ -29,6 +29,16 @@ class BiometricScreen extends StatefulWidget {
 class _BiometricScreenState extends State<BiometricScreen> {
   String status = "Check your biometric availability";
   bool loading = false;
+
+  String get platformRouteLabel {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return "iOS Native (Swift · AppDelegate.swift)";
+    }
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return "Android Native (Kotlin · MainActivity.kt)";
+    }
+    return "Platform: ${defaultTargetPlatform.name}";
+  }
 
   Future<void> checkBiometric() async {
     try {
@@ -84,6 +94,24 @@ class _BiometricScreenState extends State<BiometricScreen> {
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 8),
+
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white10,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  platformRouteLabel,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Colors.greenAccent,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
 
